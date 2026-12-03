@@ -224,11 +224,50 @@ public partial class MainWindow : Window
             ToggleFullscreen();
             return;
         }
-        if (_fullscreen) return;
-        if (e.ButtonState == MouseButtonState.Pressed)
+        if (e.ButtonState != MouseButtonState.Pressed) return;
+
+        if (_fullscreen)
         {
-            try { DragMove(); } catch (InvalidOperationException) { }
+            ExitFullscreenToWindowed(e);
+            return;
         }
+
+        try { DragMove(); } catch (InvalidOperationException) { }
+    }
+
+    private void ExitFullscreenToWindowed(MouseButtonEventArgs e)
+    {
+        var screenPoint = PointToScreen(e.GetPosition(this));
+        var relativeX = ActualWidth > 0 ? e.GetPosition(this).X / ActualWidth : 0.5;
+
+        ShellFullscreen.Mark(_hwnd, false);
+        _fullscreen = false;
+        WindowRoot.BorderThickness = new Thickness(1);
+        WindowChrome.SetWindowChrome(this, new WindowChrome
+        {
+            CaptionHeight = 0,
+            ResizeBorderThickness = new Thickness(7),
+            GlassFrameThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(0),
+            UseAeroCaptionButtons = false
+        });
+
+        var work = SystemParameters.WorkArea;
+        var width = Math.Min(1180, work.Width * 0.86);
+        var height = Math.Min(820, work.Height * 0.86);
+        width = Math.Max(960, width);
+        height = Math.Max(680, height);
+
+        Left = Math.Clamp(screenPoint.X - (width * relativeX), work.Left, work.Right - width);
+        Top = Math.Clamp(screenPoint.Y - 24, work.Top, work.Bottom - height);
+        Width = width;
+        Height = height;
+        WindowState = WindowState.Normal;
+        _restoreState = WindowState.Normal;
+        _restoreBounds = new Rect(Left, Top, Width, Height);
+        UpdateMaximizeGlyph();
+
+        try { DragMove(); } catch (InvalidOperationException) { }
     }
 
     private static bool IsInteractive(DependencyObject? source)
