@@ -1,0 +1,310 @@
+<UserControl x:Class="StorageSense.App.Views.DuplicatesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:StorageSense.App.Controls"
+             Background="Transparent">
+
+    <UserControl.Resources>
+        <Style x:Key="PlainListRow" TargetType="ListViewItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Border x:Name="Row" Background="{TemplateBinding Background}" CornerRadius="9"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.SurfaceHover}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.AccentGhost}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Duplicate finder" Style="{StaticResource Text.H1}" />
+                <TextBlock Text="Files are grouped by a full SHA-256 of their contents, never by name. At least one copy is always preserved."
+                           Style="{StaticResource Text.Subtle}" Margin="1,5,0,0" />
+            </StackPanel>
+            <Button x:Name="ScanDuplicatesButton" Grid.Column="1" Style="{StaticResource Btn.Primary}"
+                    Click="ScanDuplicates_Click" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE8C8;" FontFamily="{DynamicResource Font.Icons}" FontSize="12"
+                               Margin="0,0,7,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="ScanDuplicatesLabel" Text="Find duplicates" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- Options -->
+        <Border Grid.Row="1" Style="{StaticResource Card.Tight}" Margin="0,0,0,12" Padding="15,11">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Minimum size" Style="{StaticResource Text.Subtle}" VerticalAlignment="Center" />
+                <ComboBox x:Name="MinSizeBox" Grid.Column="1" Width="124" Height="32" Margin="10,0,18,0">
+                    <ComboBoxItem Content="Any size" Tag="0" />
+                    <ComboBoxItem Content="1 MB and up" Tag="1" />
+                    <ComboBoxItem Content="10 MB and up" Tag="10" />
+                    <ComboBoxItem Content="100 MB and up" Tag="100" />
+                    <ComboBoxItem Content="1 GB and up" Tag="1000" />
+                </ComboBox>
+                <CheckBox x:Name="IncludeProtectedBox" Grid.Column="2" Content="Include protected system folders"
+                          VerticalAlignment="Center" />
+                <TextBlock x:Name="RootsText" Grid.Column="3" Style="{StaticResource Text.Muted}"
+                           Margin="18,0,2,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+            </Grid>
+        </Border>
+
+        <!-- Progress -->
+        <Border x:Name="DupProgressCard" Grid.Row="2" Style="{StaticResource Card.Tight}" Margin="0,0,0,12"
+                Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <controls:LoadingSpinner Width="24" Height="24" VerticalAlignment="Center"
+                                         Foreground="{DynamicResource Brush.Accent}" />
+                <StackPanel Grid.Column="1" Margin="14,0,18,0">
+                    <Grid>
+                        <TextBlock x:Name="DupPhaseText" Text="Preparing…" Style="{StaticResource Text.H3}" FontSize="12.5" />
+                        <TextBlock x:Name="DupCountText" Text="" Style="{StaticResource Text.Muted}"
+                                   HorizontalAlignment="Right" />
+                    </Grid>
+                    <ProgressBar x:Name="DupBar" Height="5" Margin="0,8,0,6" IsIndeterminate="True" />
+                    <TextBlock x:Name="DupPathText" Text="" Style="{StaticResource Text.Mono}"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="2" Content="Cancel" Style="{StaticResource Btn.Ghost}" Height="30"
+                        Click="CancelScan_Click" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <!-- Results -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="372" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="16">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Text="Groups" Style="{StaticResource Text.H3}" />
+                            <TextBlock x:Name="GroupCountText" Text="No scan yet" Style="{StaticResource Text.Muted}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                        <TextBlock x:Name="ReclaimSummaryText" Text="Hashed copies of the same file."
+                                   Style="{StaticResource Text.Muted}" Margin="0,2,0,10" TextWrapping="Wrap" />
+                        <Border Height="1" Background="{DynamicResource Brush.Border}" Margin="0,0,0,10" />
+                        <Button x:Name="DeleteAllSafeButton" Style="{StaticResource Btn.Danger}" Height="32"
+                                Content="Delete all safe copies" Click="DeleteAllSafe_Click"
+                                IsEnabled="False"
+                                ToolTip="Removes every extra copy across all groups, never the last copy, and never a protected system file." />
+                    </StackPanel>
+                    <ListView x:Name="GroupList" Grid.Row="1" Style="{StaticResource {x:Type ListView}}"
+                              ItemContainerStyle="{StaticResource PlainListRow}"
+                              SelectionChanged="GroupList_SelectionChanged"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="8,9">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Body}"
+                                                   FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Text.Muted}"
+                                                   FontSize="10.5" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,2,0">
+                                        <TextBlock Text="{Binding ReclaimableBytes, Converter={StaticResource Bytes}}"
+                                                   Style="{StaticResource Text.Accent}" FontSize="11.5"
+                                                   FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                        <TextBlock Text="reclaimable" Style="{StaticResource Text.Muted}"
+                                                   FontSize="9.5" HorizontalAlignment="Right" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock x:Name="GroupEmptyText" Grid.Row="1" Text="Run a scan to look for copies."
+                               Style="{StaticResource Text.Muted}" Margin="8,16,0,0" TextWrapping="Wrap" />
+                    <Border Grid.Row="2" Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="9" Padding="10,8"
+                            Margin="0,10,0,0">
+                        <TextBlock x:Name="IndexNoteText" Text="Scanning uses the local index. Files are never uploaded."
+                                   Style="{StaticResource Text.Muted}" FontSize="10" TextWrapping="Wrap" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Column="1" Margin="8,0,0,0">
+                <Border x:Name="NoSelectionCard" Style="{StaticResource Card}" VerticalAlignment="Stretch">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="430">
+                        <Border Width="58" Height="58" CornerRadius="18" Background="{DynamicResource Brush.SecondarySoft}">
+                            <TextBlock Text="&#xE8C8;" FontFamily="{DynamicResource Font.Icons}" FontSize="23"
+                                       Foreground="{DynamicResource Brush.Secondary}" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Pick a group to inspect" Style="{StaticResource Text.H2}" HorizontalAlignment="Center"
+                                   Margin="0,16,0,0" />
+                        <TextBlock Text="Every copy is listed with its full path and modification time. Only checked files are removed, and never the last copy."
+                                   Style="{StaticResource Text.Subtle}" TextWrapping="Wrap" TextAlignment="Center"
+                                   Margin="0,7,0,0" LineHeight="20" />
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="DetailCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock x:Name="DetailTitle" Text="" Style="{StaticResource Text.H2}" FontSize="17"
+                                           TextTrimming="CharacterEllipsis" />
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <TextBlock x:Name="DetailCopies" Text="" Style="{StaticResource Text.Subtle}" />
+                                    <TextBlock Text=" · " Style="{StaticResource Text.Muted}" />
+                                    <TextBlock x:Name="DetailSize" Text="" Style="{StaticResource Text.Subtle}" />
+                                    <TextBlock Text=" each" Style="{StaticResource Text.Muted}" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                <Button Style="{StaticResource Btn.Soft}" Height="32" Content="Select safe copies"
+                                        Click="SelectSafe_Click" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource Btn.Ghost}" Height="32" Content="Open location"
+                                        Click="OpenLocation_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Grid.Row="1" Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="9"
+                                Padding="11,8" Margin="0,14,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="SHA-256" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="DetailHash" Grid.Column="1" Text="" Style="{StaticResource Text.Mono}"
+                                           Margin="9,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock x:Name="DetailReclaim" Grid.Column="2" Text="" Style="{StaticResource Text.Accent}"
+                                           FontWeight="SemiBold" FontSize="11.5" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+
+                        <ListView x:Name="FileList" Grid.Row="2" Style="{StaticResource {x:Type ListView}}"
+                                  ItemContainerStyle="{StaticResource PlainListRow}"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="8,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="24" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                  IsEnabled="{Binding IsSelectable}" VerticalAlignment="Center"
+                                                  ToolTip="Include this copy in the removal" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Glyph}" FontFamily="{DynamicResource Font.Icons}"
+                                                   FontSize="13" Foreground="{DynamicResource Brush.TextSecondary}"
+                                                   VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                        <StackPanel Grid.Column="2" Margin="2,0,12,0">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Body}"
+                                                       FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Directory}" Style="{StaticResource Text.Muted}"
+                                                       FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                            <TextBlock Text="Protected location — never removed here"
+                                                       Style="{StaticResource Text.Muted}" FontSize="9.5"
+                                                       Foreground="{DynamicResource Brush.Warning}" Margin="0,2,0,0"
+                                                       Visibility="{Binding IsProtected, Converter={StaticResource BoolVisibility}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Size, Converter={StaticResource Bytes}}"
+                                                       Style="{StaticResource Text.Body}" FontSize="11.5"
+                                                       FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding ModifiedUtc, Converter={StaticResource RelativeTime}}"
+                                                       Style="{StaticResource Text.Muted}" FontSize="9.5"
+                                                       HorizontalAlignment="Right" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <Border Grid.Row="3" Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="11"
+                                Padding="13,11" Margin="0,10,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="SelectionSummary" Text="Nothing selected." Style="{StaticResource Text.Body}"
+                                               FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="SelectionDetail" Text="At least one copy always stays on disk."
+                                               Style="{StaticResource Text.Muted}" FontSize="10" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <Button x:Name="DeleteSelectedButton" Grid.Column="1" Style="{StaticResource Btn.DangerSolid}"
+                                        Content="Remove selected" IsEnabled="False" Click="DeleteSelected_Click"
+                                        MinWidth="142" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

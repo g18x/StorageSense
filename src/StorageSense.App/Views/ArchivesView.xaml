@@ -1,0 +1,343 @@
+<UserControl x:Class="StorageSense.App.Views.ArchivesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:StorageSense.App.Controls"
+             Background="Transparent">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Archives" Style="{StaticResource Text.H1}" />
+                <TextBlock Text="RAR, RAR5, ZIP, 7-Zip, split volumes, passwords and nested folders. Nothing is removed until the extracted copy matches."
+                           Style="{StaticResource Text.Subtle}" Margin="1,5,0,0" />
+            </StackPanel>
+            <Button x:Name="ScanArchivesButton" Grid.Column="1" Style="{StaticResource Btn.Primary}"
+                    Click="ScanArchives_Click" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE7B8;" FontFamily="{DynamicResource Font.Icons}" FontSize="12"
+                               Margin="0,0,7,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="ScanArchivesLabel" Text="Scan archives" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- Stats -->
+        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource Card.Tight}" Margin="0,0,6,0" Padding="14,11">
+                <StackPanel>
+                    <TextBlock Text="ARCHIVE SETS" Style="{StaticResource Text.Muted}" />
+                    <TextBlock x:Name="StatSets" Text="â€”" Style="{StaticResource Text.Value}" FontSize="20" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card.Tight}" Margin="6,0,6,0" Padding="14,11">
+                <StackPanel>
+                    <TextBlock Text="ON DISK" Style="{StaticResource Text.Muted}" />
+                    <TextBlock x:Name="StatSize" Text="â€”" Style="{StaticResource Text.Value}" FontSize="20" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card.Tight}" Margin="6,0,6,0" Padding="14,11">
+                <StackPanel>
+                    <TextBlock Text="SPLIT SETS" Style="{StaticResource Text.Muted}" />
+                    <TextBlock x:Name="StatVolumes" Text="â€”" Style="{StaticResource Text.Value}" FontSize="20" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card.Tight}" Margin="6,0,0,0" Padding="14,11">
+                <StackPanel>
+                    <TextBlock Text="VERIFIED READY" Style="{StaticResource Text.Muted}" />
+                    <TextBlock x:Name="StatReady" Text="â€”" Style="{StaticResource Text.Value}" FontSize="20"
+                               Foreground="{DynamicResource Brush.Accent}" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Options -->
+        <Border Grid.Row="2" Style="{StaticResource Card.Tight}" Margin="0,0,0,12" Padding="15,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Filter" Style="{StaticResource Text.Subtle}" VerticalAlignment="Center" />
+                <ComboBox x:Name="FilterBox" Grid.Column="1" Width="170" Height="32" Margin="10,0,18,0"
+                          SelectionChanged="Filter_Changed">
+                    <ComboBoxItem Content="All archive sets" Tag="all" IsSelected="True" />
+                    <ComboBoxItem Content="Ready to reclaim" Tag="ready" />
+                    <ComboBoxItem Content="Extracted" Tag="extracted" />
+                    <ComboBoxItem Content="Needs attention" Tag="issues" />
+                </ComboBox>
+                <CheckBox x:Name="DeepVerifyBox" Grid.Column="2" Content="Deep CRC verification"
+                          VerticalAlignment="Center" IsChecked="True" Click="DeepVerify_Click" />
+                <TextBlock x:Name="ArchiveToolsText" Grid.Column="3" Style="{StaticResource Text.Muted}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </Grid>
+        </Border>
+
+        <!-- Scan progress -->
+        <Border x:Name="ArchProgressCard" Grid.Row="3" Style="{StaticResource Card.Tight}" Margin="0,0,0,12"
+                Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <controls:LoadingSpinner Width="24" Height="24" VerticalAlignment="Center"
+                                         Foreground="{DynamicResource Brush.Accent}" />
+                <StackPanel Grid.Column="1" Margin="14,0,18,0">
+                    <Grid>
+                        <TextBlock x:Name="ArchPhaseText" Text="Looking for archivesâ€¦" Style="{StaticResource Text.H3}"
+                                   FontSize="12.5" />
+                        <TextBlock x:Name="ArchCountText" Text="" Style="{StaticResource Text.Muted}"
+                                   HorizontalAlignment="Right" />
+                    </Grid>
+                    <ProgressBar x:Name="ArchBar" Height="5" Margin="0,8,0,6" IsIndeterminate="True" />
+                    <TextBlock x:Name="ArchPathText" Text="" Style="{StaticResource Text.Mono}"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="2" Content="Cancel" Style="{StaticResource Btn.Ghost}" Height="30"
+                        Click="CancelScan_Click" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <!-- Results -->
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="422" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="16">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Text="Archives found" Style="{StaticResource Text.H3}" />
+                            <TextBlock x:Name="ArchiveCountText" Text="No scan yet" Style="{StaticResource Text.Muted}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                        <TextBlock x:Name="ArchiveRootsText" Text="" Style="{StaticResource Text.Muted}"
+                                   Margin="0,2,0,10" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                        <Border Height="1" Background="{DynamicResource Brush.Border}" Margin="0,0,0,4" />
+                    </StackPanel>
+                    <ListView x:Name="ArchiveList" Grid.Row="1" Style="{StaticResource {x:Type ListView}}"
+                              ItemContainerStyle="{StaticResource ListRow.Plain}"
+                              SelectionChanged="ArchiveList_SelectionChanged"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="8,9">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="28" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="24" Height="24" CornerRadius="7" Background="{DynamicResource Brush.WarningSoft}"
+                                            VerticalAlignment="Top">
+                                        <TextBlock Text="&#xE7B8;" FontFamily="{DynamicResource Font.Icons}" FontSize="11"
+                                                   Foreground="{DynamicResource Brush.Warning}" HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="4,0,10,0">
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Body}"
+                                                   FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Text.Muted}"
+                                                   FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                            <Ellipse Width="5" Height="5" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding StatusText}" FontSize="9.5" Margin="5,0,0,0"
+                                                       Foreground="{Binding StatusBrush}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="{Binding Size, Converter={StaticResource Bytes}}"
+                                               Style="{StaticResource Text.Body}" FontSize="11.5" FontWeight="SemiBold"
+                                               VerticalAlignment="Top" Margin="0,2,0,0" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <StackPanel x:Name="ArchivesEmptyPanel" Grid.Row="1" VerticalAlignment="Center" Margin="12,0"
+                                Visibility="Collapsed">
+                        <TextBlock Text="No archive sets yet." Style="{StaticResource Text.H3}" />
+                        <TextBlock Text="Scan the monitored folders or your configured roots. Split volumes are grouped automatically."
+                                   Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Column="1" Margin="8,0,0,0">
+                <Border x:Name="ArchiveEmptyCard" Style="{StaticResource Card}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="430">
+                        <Border Width="58" Height="58" CornerRadius="18" Background="{DynamicResource Brush.WarningSoft}">
+                            <TextBlock Text="&#xE7B8;" FontFamily="{DynamicResource Font.Icons}" FontSize="23"
+                                       Foreground="{DynamicResource Brush.Warning}" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Select an archive to verify" Style="{StaticResource Text.H2}" HorizontalAlignment="Center"
+                                   Margin="0,16,0,0" />
+                        <TextBlock Text="StorageSense locates the extracted folder by content, not by name. RAR, RAR5, ZIP, multi-volume sets and encrypted archives are all inspected before any action is offered."
+                                   Style="{StaticResource Text.Subtle}" TextWrapping="Wrap" TextAlignment="Center"
+                                   Margin="0,7,0,0" LineHeight="20" />
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="ArchiveDetailCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="DetailName" Text="" Style="{StaticResource Text.H2}" FontSize="17"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Border x:Name="DetailFormatBadge" Style="{StaticResource Pill}" Margin="9,0,0,0" Padding="7,2">
+                                        <TextBlock x:Name="DetailFormat" Text="RAR" Style="{StaticResource Text.Muted}" FontSize="9.5" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock x:Name="DetailPath" Text="" Style="{StaticResource Text.Mono}" Margin="0,4,0,0"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                <Button Style="{StaticResource Btn.Ghost}" Height="30" Content="Reveal"
+                                        Click="Reveal_Click" Margin="0,0,7,0" />
+                                <Button x:Name="OpenExtractedButton" Style="{StaticResource Btn.Ghost}" Height="30"
+                                        Content="Open extracted" Click="OpenExtracted_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Grid.Row="1" Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="ARCHIVE SIZE" Style="{StaticResource Text.Muted}" />
+                                <TextBlock x:Name="DetailSize" Text="â€”" Style="{StaticResource Text.H3}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="VOLUMES" Style="{StaticResource Text.Muted}" />
+                                <TextBlock x:Name="DetailVolumes" Text="â€”" Style="{StaticResource Text.H3}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="VERIFICATION" Style="{StaticResource Text.Muted}" />
+                                <TextBlock x:Name="DetailVerification" Text="â€”" Style="{StaticResource Text.H3}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="3">
+                                <TextBlock Text="EXTRACTED" Style="{StaticResource Text.Muted}" />
+                                <TextBlock x:Name="DetailExtracted" Text="â€”" Style="{StaticResource Text.H3}" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                            <StackPanel>
+                                <Border x:Name="StatusBanner" CornerRadius="10" Padding="13,10"
+                                        Background="{DynamicResource Brush.SurfaceAlt}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Ellipse x:Name="DetailStatusDot" Width="7" Height="7" VerticalAlignment="Top"
+                                                 Margin="0,5,0,0" Fill="{DynamicResource Brush.TextMuted}" />
+                                        <StackPanel Grid.Column="1" Margin="9,0,0,0">
+                                            <Grid>
+                                                <TextBlock x:Name="DetailStatus" Text="Not inspected" FontWeight="SemiBold"
+                                                           FontSize="12.5" Foreground="{DynamicResource Brush.TextPrimary}" />
+                                                <TextBlock x:Name="DetailEntries" Text="" Style="{StaticResource Text.Muted}"
+                                                           HorizontalAlignment="Right" />
+                                            </Grid>
+                                            <TextBlock x:Name="DetailSummary" Text="" Style="{StaticResource Text.Subtle}"
+                                                       TextWrapping="Wrap" Margin="0,3,0,0" LineHeight="18" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Text="EXTRACTED FOLDER" Style="{StaticResource Text.Muted}" Margin="1,15,0,4" />
+                                <TextBlock x:Name="DetailFolder" Text="Not located yet." Style="{StaticResource Text.Mono}"
+                                           TextWrapping="Wrap" />
+
+                                <TextBlock Text="VOLUME SET" Style="{StaticResource Text.Muted}" Margin="1,15,0,4" />
+                                <TextBlock x:Name="DetailVolumeList" Text="â€”" Style="{StaticResource Text.Mono}"
+                                           TextWrapping="Wrap" LineHeight="18" />
+
+                                <Border x:Name="DetailSafetyCard" CornerRadius="10" Padding="12,10" Margin="0,16,0,0"
+                                        Background="{DynamicResource Brush.WarningSoft}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE7BA;" FontFamily="{DynamicResource Font.Icons}" FontSize="12"
+                                                   Foreground="{DynamicResource Brush.Warning}" Margin="0,1,9,0"
+                                                   VerticalAlignment="Top" />
+                                        <TextBlock x:Name="DetailSafety" Text="Verification has not run yet."
+                                                   Style="{StaticResource Text.Subtle}" TextWrapping="Wrap" FontSize="11"
+                                                   LineHeight="17" />
+                                    </StackPanel>
+                                </Border>
+
+                                <ProgressBar x:Name="InspectBar" IsIndeterminate="True" Height="4" Margin="0,14,0,0"
+                                             Visibility="Collapsed" />
+                                <TextBlock x:Name="InspectText" Text="Inspecting extracted contentsâ€¦"
+                                           Style="{StaticResource Text.Muted}" Margin="0,6,0,0" Visibility="Collapsed" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Grid.Row="3" Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="11"
+                                Padding="13,11" Margin="0,12,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Removal is irreversible unless the Recycle Bin is used."
+                                               Style="{StaticResource Text.Body}" FontSize="11.5" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="ActionHint" Text="Inspect the archive first."
+                                               Style="{StaticResource Text.Muted}" FontSize="10" Margin="0,2,0,0"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button x:Name="ExtractSequentialButton" Style="{StaticResource Btn.Soft}" Height="34"
+                                    Content="Extract sequentially" Click="ExtractSequential_Click" Margin="0,0,8,0"
+                                    IsEnabled="False" ToolTip="Extracts one entry at a time, verifies each file, and only deletes the archive after all files are verified." />
+                            <Button x:Name="RemoveFolderButton" Style="{StaticResource Btn.Ghost}" Height="34"
+                                    Content="Remove extracted copy" Click="RemoveFolder_Click" Margin="0,0,8,0"
+                                    IsEnabled="False" />
+                            <Button x:Name="RemoveArchiveButton" Style="{StaticResource Btn.DangerSolid}" Height="34"
+                                    Content="Remove archive" Click="RemoveArchive_Click" IsEnabled="False"
+                                    MinWidth="128" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

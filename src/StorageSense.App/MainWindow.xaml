@@ -1,0 +1,264 @@
+<Window x:Class="StorageSense.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:controls="clr-namespace:StorageSense.App.Controls"
+        Title="StorageSense"
+        Width="1460" Height="920" MinWidth="1180" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        Opacity="0"
+        Background="{DynamicResource Brush.Window}"
+        Foreground="{DynamicResource Brush.TextPrimary}"
+        Icon="Assets/StorageSense.ico"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0"
+                            ResizeBorderThickness="7"
+                            GlassFrameThickness="0"
+                            CornerRadius="0"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Border x:Name="WindowRoot" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="48" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="28" />
+            </Grid.RowDefinitions>
+
+            <!-- ============================ Title bar ============================ -->
+            <Grid x:Name="TitleBar" Grid.Row="0" Background="{DynamicResource Brush.TitleBar}"
+                  MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Image Source="Assets/StorageSense.png" Width="22" Height="22" Margin="16,0,0,0"
+                       VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <TextBlock Text="StorageSense" FontFamily="{DynamicResource Font.Display}" FontSize="13.5"
+                               FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                    <TextBlock Text="STORAGE INTELLIGENCE" Style="{StaticResource Text.Caption}" Margin="10,2,0,0"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                    <TextBlock x:Name="PageCrumb" Text="Dashboard" Style="{StaticResource Text.Muted}"
+                               VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Border x:Name="RecoveryPill" Style="{StaticResource Pill}" Padding="8,3" Cursor="Hand"
+                            MouseLeftButtonUp="RecoveryPill_MouseLeftButtonUp" ToolTip="Open Automatic Storage Recovery">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="RecoveryDot" Width="6" Height="6" Fill="{DynamicResource Brush.TextMuted}"
+                                     VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock x:Name="RecoveryPillText" Text="Recovery off" Style="{StaticResource Text.Muted}"
+                                       FontSize="10.5" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="MinimizeButton" Style="{StaticResource Btn.Window}"
+                            Click="Minimize_Click" ToolTip="Minimize">
+                        <TextBlock Text="&#xE921;" FontFamily="{DynamicResource Font.Icons}" FontSize="10" />
+                    </Button>
+                    <Button x:Name="MaximizeButton" Style="{StaticResource Btn.Window}"
+                            Click="Maximize_Click" ToolTip="Full screen (F11)">
+                        <TextBlock x:Name="MaximizeGlyph" Text="&#xE922;" FontFamily="{DynamicResource Font.Icons}" FontSize="10" />
+                    </Button>
+                    <Button Style="{StaticResource Btn.WindowClose}" Click="Close_Click" ToolTip="Close">
+                        <TextBlock Text="&#xE8BB;" FontFamily="{DynamicResource Font.Icons}" FontSize="10" />
+                    </Button>
+                </StackPanel>
+
+                <ProgressBar x:Name="ScanStrip" Grid.ColumnSpan="4" Height="2" VerticalAlignment="Bottom"
+                             IsIndeterminate="True" Visibility="Collapsed" />
+            </Grid>
+
+            <!-- ============================ Body ============================ -->
+            <Grid Grid.Row="1">
+                <Ellipse Width="760" Height="760" Fill="{DynamicResource Brush.Accent}" Opacity="0.025"
+                         HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-420,-260,0"
+                         IsHitTestVisible="False" />
+                <Ellipse Width="520" Height="520" Fill="{DynamicResource Brush.Secondary}" Opacity="0.035"
+                         HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-260,0,0,-260"
+                         IsHitTestVisible="False" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="234" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Sidebar -->
+                    <Border Grid.Column="0" Background="{DynamicResource Brush.Surface}"
+                            BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,1,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Text="WORKSPACE" Style="{StaticResource Text.Caption}" Margin="25,22,0,8" />
+
+                            <StackPanel Grid.Row="1">
+                                <RadioButton x:Name="NavDashboard" Style="{StaticResource NavButton}" GroupName="Nav"
+                                             Tag="dashboard" IsChecked="True" Checked="Nav_Checked">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE80F;" FontFamily="{DynamicResource Font.Icons}" FontSize="15"
+                                                   Width="26" VerticalAlignment="Center" />
+                                        <TextBlock Text="Dashboard" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="NavDuplicates" Style="{StaticResource NavButton}" GroupName="Nav"
+                                             Tag="duplicates" Checked="Nav_Checked">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8C8;" FontFamily="{DynamicResource Font.Icons}" FontSize="15"
+                                                   Width="26" VerticalAlignment="Center" />
+                                        <TextBlock Text="Duplicates" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="NavArchives" Style="{StaticResource NavButton}" GroupName="Nav"
+                                             Tag="archives" Checked="Nav_Checked">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE7B8;" FontFamily="{DynamicResource Font.Icons}" FontSize="15"
+                                                   Width="26" VerticalAlignment="Center" />
+                                        <TextBlock Text="Archives" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="NavExplorer" Style="{StaticResource NavButton}" GroupName="Nav"
+                                             Tag="explorer" Checked="Nav_Checked">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xED25;" FontFamily="{DynamicResource Font.Icons}" FontSize="15"
+                                                   Width="26" VerticalAlignment="Center" />
+                                        <TextBlock Text="Explorer" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+
+                                <Border Height="1" Background="{DynamicResource Brush.Border}" Margin="24,12,24,12" />
+
+                                <RadioButton x:Name="NavRecovery" Style="{StaticResource NavButton}" GroupName="Nav"
+                                             Tag="recovery" Checked="Nav_Checked">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="26" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="&#xE895;" FontFamily="{DynamicResource Font.Icons}" FontSize="15"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="Auto Recovery" VerticalAlignment="Center" />
+                                        <Border x:Name="RecoveryBadge" Grid.Column="2" Background="{DynamicResource Brush.Warning}"
+                                                CornerRadius="8" Height="17" MinWidth="17" Padding="5,0"
+                                                Visibility="Collapsed" VerticalAlignment="Center">
+                                            <TextBlock x:Name="RecoveryBadgeText" Text="0" FontSize="9.5" FontWeight="Bold"
+                                                       Foreground="{DynamicResource Brush.OnDanger}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </RadioButton>
+                                <RadioButton x:Name="NavActivity" Style="{StaticResource NavButton}" GroupName="Nav"
+                                             Tag="activity" Checked="Nav_Checked">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE81C;" FontFamily="{DynamicResource Font.Icons}" FontSize="15"
+                                                   Width="26" VerticalAlignment="Center" />
+                                        <TextBlock Text="Activity" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}" GroupName="Nav"
+                                             Tag="settings" Checked="Nav_Checked">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE713;" FontFamily="{DynamicResource Font.Icons}" FontSize="15"
+                                                   Width="26" VerticalAlignment="Center" />
+                                        <TextBlock Text="Settings" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+
+                                <Border Margin="24,20,24,0" Padding="0" Background="Transparent">
+                                    <StackPanel>
+                                        <TextBlock Text="INDEXED ON THIS PC" Style="{StaticResource Text.Caption}" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                            <TextBlock x:Name="SidebarIndexed" Text="—" Style="{StaticResource Text.Value}"
+                                                       FontSize="21" />
+                                            <TextBlock x:Name="SidebarIndexedFiles" Text="" Style="{StaticResource Text.Muted}"
+                                                       Margin="7,0,0,3" VerticalAlignment="Bottom" />
+                                        </StackPanel>
+                                        <ProgressBar x:Name="SidebarCapacity" Value="0" Height="5" Margin="0,9,0,0" />
+                                        <TextBlock x:Name="SidebarCapacityText" Text="Scan to build your local index."
+                                                   Style="{StaticResource Text.Muted}" Margin="0,7,0,0"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="2" Margin="14,0,14,14">
+                                <Button x:Name="SidebarScanButton" Style="{StaticResource Btn.Soft}" Height="34"
+                                        Click="SidebarScan_Click" HorizontalAlignment="Stretch">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE896;" FontFamily="{DynamicResource Font.Icons}" FontSize="12"
+                                                   Margin="0,0,7,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="SidebarScanLabel" Text="Scan now" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Text="v1.0 · local only · no telemetry" Style="{StaticResource Text.Muted}"
+                                           FontSize="9.5" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Page host -->
+                    <Grid Grid.Column="1">
+                        <ContentControl x:Name="PageHost" Margin="28,22,28,20" />
+                        <Border x:Name="ToastHost" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                Margin="0,0,30,26" Background="{DynamicResource Brush.SurfaceAlt}"
+                                BorderBrush="{DynamicResource Brush.BorderStrong}" BorderThickness="1"
+                                CornerRadius="12" Padding="14,11" MaxWidth="520" Opacity="0"
+                                IsHitTestVisible="False">
+                            <Border.RenderTransform>
+                                <TranslateTransform x:Name="ToastShift" Y="14" />
+                            </Border.RenderTransform>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE946;" FontFamily="{DynamicResource Font.Icons}" FontSize="15"
+                                           Foreground="{DynamicResource Brush.Accent}" Margin="0,0,10,0"
+                                           VerticalAlignment="Top" />
+                                <TextBlock x:Name="ToastText" Text="" Foreground="{DynamicResource Brush.TextPrimary}"
+                                           TextWrapping="Wrap" FontSize="12.5" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- ============================ Status bar ============================ -->
+            <Border Grid.Row="2" Background="{DynamicResource Brush.Surface}"
+                    BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0">
+                <Grid Margin="16,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="StatusDot" Width="5" Height="5" Fill="{DynamicResource Brush.Success}"
+                                 VerticalAlignment="Center" Margin="0,0,7,0" />
+                        <TextBlock x:Name="StatusText" Text="Ready" Style="{StaticResource Text.Muted}" FontSize="10.5" />
+                    </StackPanel>
+                    <TextBlock x:Name="StatusDetail" Grid.Column="1" Text="" Style="{StaticResource Text.Muted}"
+                               FontSize="10.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock x:Name="ToolsStatus" Grid.Column="2" Text="Detecting archive tools…"
+                               Style="{StaticResource Text.Muted}" FontSize="10.5" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

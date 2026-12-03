@@ -1,0 +1,42 @@
+# Build outputs
+**/bin/
+**/obj/
+**/TestResults/
+**/.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# OS / tooling
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs / local data
+*.log
+logs/
+crash/
+
+# Sensitive / local secrets
+.env
+.env.*
+*.env
+secrets.json
+security.json
+settings.json
+*.pfx
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Publish artifacts
+# dist/ contains the self-contained StorageSense.exe (68+ MB).
+# GitHub blocks files >100 MB and warns >50 MB. Keep dist/ ignored by default;
+# remove the next line if you want to publish the executable via Git LFS or Releases.
+dist/
+
+# Local temp
+*.tmp
+*.bak
