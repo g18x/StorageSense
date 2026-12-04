@@ -301,7 +301,7 @@
                     <Border Style="{StaticResource Card}" Padding="18,16">
                         <StackPanel>
                             <TextBlock Text="About" Style="{StaticResource Text.H3}" />
-                            <TextBlock Text="StorageSense 1.0" Style="{StaticResource Text.Body}" FontSize="12" Margin="0,8,0,0" />
+                            <TextBlock x:Name="AboutVersionText" Text="StorageSense" Style="{StaticResource Text.Body}" FontSize="12" Margin="0,8,0,0" />
                             <TextBlock Text="Local storage intelligence for Windows. No account, no telemetry, no cloud."
                                        Style="{StaticResource Text.Muted}" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0" />
                             <TextBlock Text=".NET 8 · WPF · SQLite · SharpCompress"

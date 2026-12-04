@@ -9,6 +9,7 @@ namespace StorageSense.Qa;
 internal static class Program
 {
     private static string _root = "";
+    private static string _workspace = "";
     private static int _passed;
     private static int _failed;
     private static int _skipped;
@@ -20,9 +21,8 @@ internal static class Program
     private static async Task<int> Main()
     {
         Console.OutputEncoding = Encoding.UTF8;
-        _root = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Temp", "opencode", "ssqa-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+        _workspace = Path.Combine(Path.GetTempPath(), "StorageSense.Qa");
+        _root = Path.Combine(_workspace, "run-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
         Directory.CreateDirectory(_root);
         Console.WriteLine("StorageSense QA");
         Console.WriteLine("root: " + _root);
@@ -30,9 +30,7 @@ internal static class Program
         var tools = ToolLocator.Detect();
         _rar = tools.Rar ?? "";
         _unrar = tools.UnRar ?? "";
-        var sevenZipCandidate = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Temp", "opencode", "7zr.exe");
+        var sevenZipCandidate = Path.Combine(_workspace, "7zr.exe");
         _sevenZip = File.Exists(sevenZipCandidate) ? sevenZipCandidate : tools.SevenZip ?? "";
         Console.WriteLine($"WinRAR: {(string.IsNullOrEmpty(_rar) ? "missing" : _rar)}");
         Console.WriteLine($"UnRAR:  {(string.IsNullOrEmpty(_unrar) ? "missing" : _unrar)}");

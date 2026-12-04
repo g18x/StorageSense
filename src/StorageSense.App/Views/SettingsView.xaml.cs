@@ -15,6 +15,10 @@ public partial class SettingsView : UserControl, IAppPage
     public SettingsView()
     {
         InitializeComponent();
+        var version = typeof(SettingsView).Assembly.GetName().Version;
+        AboutVersionText.Text = version is null
+            ? "StorageSense"
+            : $"StorageSense {version.Major}.{version.Minor}.{version.Build}";
         AppState.Current.ToolsChanged += OnToolsChanged;
         Loaded += (_, _) => LoadSettings();
     }

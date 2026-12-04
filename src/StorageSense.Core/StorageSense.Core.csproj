@@ -8,6 +8,12 @@
     <AssemblyName>StorageSense.Core</AssemblyName>
     <RootNamespace>StorageSense.Core</RootNamespace>
     <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
+    <Description>Core library for StorageSense: filesystem indexing, duplicate detection, archive verification and recovery policy.</Description>
+    <Copyright>Copyright (c) 2026 StorageSense Labs</Copyright>
+    <RepositoryUrl>https://github.com/g18x/StorageSense</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
 
