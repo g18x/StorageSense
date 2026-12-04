@@ -9,6 +9,12 @@ public sealed class AppSettings
     public bool RecoveryEnabled { get; set; }
     public string RecoveryMode { get; set; } = nameof(Core.RecoveryMode.Confirmation);
     public List<string> MonitoredFolders { get; set; } = new();
+
+    /// <summary>
+    /// Default scope is the whole machine: every ready fixed drive. When this is
+    /// true, recovery looks only at <see cref="MonitoredFolders"/> instead.
+    /// </summary>
+    public bool MonitorSelectedFoldersOnly { get; set; }
     public List<string> MonitoredExtensions { get; set; } = new()
     {
         ".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".tgz", ".cab"
@@ -84,7 +90,86 @@ public sealed class AppSettings
         if (MinArchiveSizeMb < 0) MinArchiveSizeMb = 0;
         if (DuplicateMinSizeMb < 0) DuplicateMinSizeMb = 0;
     }
+
+    /// <summary>
+    /// Roots discovery walks. Every ready fixed drive by default; the explicit
+    /// folder list when the scope is narrowed.
+    /// </summary>
+    public IReadOnlyList<string> EffectiveScanRoots()
+    {
+        if (MonitorSelectedFoldersOnly)
+        {
+            return MonitoredFolders
+                .Where(Directory.Exists)
+                .Select(PathPolicy.Normalize)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        var drives = PathPolicy.DriveRoots(readyOnly: true)
+            .Where(root =>
+            {
+                try { return new DriveInfo(root).DriveType == DriveType.Fixed; }
+                catch { return false; }
+            })
+            .Select(PathPolicy.Normalize)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        return drives.Count > 0
+            ? drives
+            : MonitoredFolders
+                .Where(Directory.Exists)
+                .Select(PathPolicy.Normalize)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+    }
+
+    /// <summary>
+    /// Folders the filesystem watchers attach to, with the depth each one uses.
+    /// Drive roots are watched one level deep: a recursive watcher on a whole
+    /// volume overflows its change buffer within seconds and turns every event
+    /// into a full rescan. Deep watchers cover the folders people extract into;
+    /// the periodic catalog sweep covers everything else.
+    /// </summary>
+    public IReadOnlyList<WatchRoot> EffectiveWatchRoots()
+    {
+        var roots = new List<WatchRoot>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void Add(string path, bool recursive)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return;
+            var normalized = PathPolicy.Normalize(path);
+            if (normalized.Length == 0 || !Directory.Exists(normalized)) return;
+            if (!seen.Add(normalized + (recursive ? "|deep" : "|shallow"))) return;
+            roots.Add(new WatchRoot(normalized, recursive));
+        }
+
+        if (MonitorSelectedFoldersOnly)
+        {
+            foreach (var folder in MonitoredFolders) Add(folder, true);
+            return roots;
+        }
+
+        foreach (var drive in EffectiveScanRoots()) Add(drive, false);
+        foreach (var folder in CommonContentFolders()) Add(folder, true);
+        return roots;
+    }
+
+    private static IEnumerable<string> CommonContentFolders()
+    {
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        yield return Path.Combine(profile, "Downloads");
+        yield return Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        yield return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        yield return Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+        yield return Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+        yield return Environment.GetFolderPath(Environment.SpecialFolder.MyMusic);
+    }
 }
+
+public readonly record struct WatchRoot(string Path, bool Recursive);
 
 public sealed class SettingsStore
 {

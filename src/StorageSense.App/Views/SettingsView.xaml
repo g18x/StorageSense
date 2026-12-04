@@ -173,7 +173,7 @@
                     <Border Style="{StaticResource Card}" Padding="18,16">
                         <StackPanel>
                             <TextBlock Text="Deletion defaults" Style="{StaticResource Text.H3}" />
-                            <TextBlock Text="Applies to duplicates and manual archive removal. Automatic recovery uses the same gates."
+                            <TextBlock Text="Applies to duplicates and manual archive removal. Auto Delete ZFILES uses the same gates."
                                        Style="{StaticResource Text.Muted}" Margin="0,2,0,12" TextWrapping="Wrap" />
 
                             <Grid Margin="0,0,0,12">

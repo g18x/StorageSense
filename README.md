@@ -89,7 +89,7 @@ Folder sizes show `—` until the folder is indexed; files are measured live.
 
 ### Automatic Storage Recovery
 
-Watches folders you nominate, detects finished downloads, follows extraction processes, and verifies the result before removing the source archive.
+Watches every ready local drive by default — not just Downloads — detects finished downloads, follows extraction processes, and verifies the result before removing the source archive. One switch narrows the scope to a list of folders you choose; while that switch is off the folder list is disabled and the whole machine is in scope.
 
 Modes:
 
@@ -185,7 +185,7 @@ Dependencies: `Microsoft.Data.Sqlite` 8.0.21, `SharpCompress` 0.50.12, `System.M
 - Header-encrypted archives can be detected and reported, but encrypted entry contents cannot be CRC-verified without the password; they are never auto-removed.
 - Size-only verification is a deliberate opt-in for archives whose contents cannot be read (encrypted payloads). It checks directory structure, entry names, and sizes, not bytes.
 - Explorer folder sizes for unindexed folders are measured live and can be slower on network or very large trees; the index makes repeat visits instant.
-- Recovery watches the configured folders only. Archives that are extracted outside a monitored folder are still verified when opened in Archives, but are not auto-removed.
+- Recovery watches every fixed drive by default. Pre-existing archives are catalogued but only archives that appear while the engine is running, or that an extractor is seen working on, are verified and queued. Narrow the scope to specific folders from the Recovery page when you want a tighter net.
 - The UI ships in English only.
 - WinRAR-specific workflows use the installed WinRAR/UnRAR binaries when present; otherwise the SharpCompress path handles RAR, ZIP, TAR and 7-Zip content.
 

@@ -19,9 +19,10 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="Automatic Storage Recovery" Style="{StaticResource Text.H1}" />
-                <TextBlock Text="Watches download folders, verifies the extracted copy against the archive, and removes only what is safe."
-                           Style="{StaticResource Text.Subtle}" Margin="1,5,0,0" />
+                <TextBlock Text="Auto Delete ZFILES" Style="{StaticResource Text.H1}" />
+                <TextBlock x:Name="PageSubtitle"
+                           Text="Scans every local drive, verifies the extracted copy against the archive, and removes only what is safe."
+                           Style="{StaticResource Text.Subtle}" Margin="1,5,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <Button Grid.Column="1" Style="{StaticResource Btn.Ghost}" Height="34" Content="Refresh"
                     Click="Refresh_Click" VerticalAlignment="Center" />
@@ -70,7 +71,7 @@
                 </StackPanel>
                 <ToggleButton x:Name="MasterSwitch" Grid.Column="3" Style="{StaticResource Switch}"
                               Click="MasterSwitch_Click" VerticalAlignment="Center"
-                              ToolTip="Turn automatic recovery on or off" />
+                              ToolTip="Turn Auto Delete ZFILES on or off" />
             </Grid>
         </Border>
 
@@ -137,12 +138,31 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,8,0">
                 <StackPanel>
                     <Border Style="{StaticResource Card}" Padding="17,15" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,14,0">
+                                <TextBlock Text="Limit to specific folders" Style="{StaticResource Text.H3}" />
+                                <TextBlock x:Name="ScopeHint"
+                                           Text="Every ready local drive is scanned. Turn this on to watch only the folders you list below."
+                                           Style="{StaticResource Text.Muted}" FontSize="10.5" TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <ToggleButton x:Name="SpecificFoldersSwitch" Grid.Column="1" Style="{StaticResource Switch}"
+                                          VerticalAlignment="Center" Click="SpecificFoldersSwitch_Click"
+                                          ToolTip="Off: every local drive is monitored. On: only the folders in the list." />
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="MonitoredFoldersCard" Style="{StaticResource Card}" Padding="17,15" Margin="0,0,0,10">
                         <StackPanel>
                             <Grid>
                                 <StackPanel>
                                     <TextBlock Text="Monitored folders" Style="{StaticResource Text.H3}" />
-                                    <TextBlock Text="Extractions here are watched and verified."
-                                               Style="{StaticResource Text.Muted}" Margin="0,2,0,0" />
+                                    <TextBlock x:Name="FolderCardSubtitle" Text="Extractions here are watched and verified."
+                                               Style="{StaticResource Text.Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Button Style="{StaticResource Btn.Soft}" Height="28" Content="Add folder"
                                         HorizontalAlignment="Right" VerticalAlignment="Center" Click="AddFolder_Click" />

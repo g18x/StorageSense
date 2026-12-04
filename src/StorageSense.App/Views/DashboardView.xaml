@@ -125,7 +125,7 @@
                                                    VerticalAlignment="Center" />
                                     </Border>
                                     <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="Automatic recovery" Style="{StaticResource Text.H3}" FontSize="12.5" />
+                                        <TextBlock Text="Auto Delete ZFILES" Style="{StaticResource Text.H3}" FontSize="12.5" />
                                         <TextBlock x:Name="RecoveryStateText" Text="Recovery off" Style="{StaticResource Text.Muted}"
                                                    FontSize="10" />
                                     </StackPanel>

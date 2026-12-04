@@ -56,7 +56,7 @@
                     <TextBlock x:Name="PageCrumb" Text="Dashboard" Style="{StaticResource Text.Muted}"
                                VerticalAlignment="Center" Margin="0,0,10,0" />
                     <Border x:Name="RecoveryPill" Style="{StaticResource Pill}" Padding="8,3" Cursor="Hand"
-                            MouseLeftButtonUp="RecoveryPill_MouseLeftButtonUp" ToolTip="Open Automatic Storage Recovery">
+                            MouseLeftButtonUp="RecoveryPill_MouseLeftButtonUp" ToolTip="Open Auto Delete ZFILES">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="RecoveryDot" Width="6" Height="6" Fill="{DynamicResource Brush.TextMuted}"
                                      VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -157,7 +157,7 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="&#xE895;" FontFamily="{DynamicResource Font.Icons}" FontSize="15"
                                                    VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="Auto Recovery" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="Auto Delete ZFILES" VerticalAlignment="Center" />
                                         <Border x:Name="RecoveryBadge" Grid.Column="2" Background="{DynamicResource Brush.Warning}"
                                                 CornerRadius="8" Height="17" MinWidth="17" Padding="5,0"
                                                 Visibility="Collapsed" VerticalAlignment="Center">
@@ -210,7 +210,7 @@
                                         <TextBlock x:Name="SidebarScanLabel" Text="Scan now" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
-                                <TextBlock Text="v1.0 · local only · no telemetry" Style="{StaticResource Text.Muted}"
+                                <TextBlock x:Name="SidebarVersionText" Text="local only · no telemetry" Style="{StaticResource Text.Muted}"
                                            FontSize="9.5" HorizontalAlignment="Center" Margin="0,10,0,0" />
                             </StackPanel>
                         </Grid>

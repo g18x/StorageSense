@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SetVersionLabel();
         _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4.2) };
         _toastTimer.Tick += (_, _) =>
         {
@@ -52,6 +53,14 @@ public partial class MainWindow : Window
         Closed += OnClosed;
         StateChanged += (_, _) => OnWindowStateChanged();
         PreviewKeyDown += OnPreviewKeyDown;
+    }
+
+    private void SetVersionLabel()
+    {
+        var version = typeof(MainWindow).Assembly.GetName().Version;
+        SidebarVersionText.Text = version is null
+            ? "local only · no telemetry"
+            : $"v{version.Major}.{version.Minor}.{version.Build} · local only · no telemetry";
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -145,7 +154,7 @@ public partial class MainWindow : Window
             "duplicates" => "Duplicate Finder",
             "archives" => "Archives",
             "explorer" => "Explorer",
-            "recovery" => "Automatic Storage Recovery",
+            "recovery" => "Auto Delete ZFILES",
             "activity" => "Activity",
             "settings" => "Settings",
             _ => "Dashboard"
@@ -432,7 +441,7 @@ public partial class MainWindow : Window
         }
 
         var running = state.Recovery.IsRunning;
-        RecoveryPillText.Text = running ? "Recovery watching" : "Recovery off";
+        RecoveryPillText.Text = running ? "Auto Delete watching" : "Auto Delete off";
         RecoveryDot.Fill = (Brush)FindResource(running ? "Brush.Success" : "Brush.TextMuted");
         StatusDot.Fill = scanning
             ? (Brush)FindResource("Brush.Warning")
@@ -445,7 +454,7 @@ public partial class MainWindow : Window
             : tools.SevenZipInstalled ? "7-Zip ready" : "ZIP engine ready";
 
         if (_trayRecoveryItem is not null)
-            _trayRecoveryItem.Text = running ? "Pause automatic recovery" : "Resume automatic recovery";
+            _trayRecoveryItem.Text = running ? "Pause Auto Delete ZFILES" : "Resume Auto Delete ZFILES";
         UpdateRecoveryBadge();
     }
 
@@ -475,6 +484,12 @@ public partial class MainWindow : Window
 
     private void UpdateRecoveryBadge()
     {
+        // CatalogChanged fires from the recovery loop thread; the badge is UI.
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(UpdateRecoveryBadge);
+            return;
+        }
         try
         {
             var pending = AppState.Current.Database.GetRecoveryRecords(400)
@@ -560,12 +575,12 @@ public partial class MainWindow : Window
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Open StorageSense", null, (_, _) => RestoreFromTray());
             menu.Items.Add(new Forms.ToolStripSeparator());
-            _trayRecoveryItem = new Forms.ToolStripMenuItem("Pause automatic recovery", null, (_, _) =>
+            _trayRecoveryItem = new Forms.ToolStripMenuItem("Pause Auto Delete ZFILES", null, (_, _) =>
             {
                 var state = AppState.Current;
                 state.Settings.RecoveryEnabled = !state.Recovery.IsRunning;
                 state.ApplyRecoverySettings();
-                ShowToast(state.Settings.RecoveryEnabled ? "Automatic recovery resumed." : "Automatic recovery paused.");
+                ShowToast(state.Settings.RecoveryEnabled ? "Auto Delete ZFILES resumed." : "Auto Delete ZFILES paused.");
             });
             menu.Items.Add(_trayRecoveryItem);
             menu.Items.Add("Open data folder", null, (_, _) =>
@@ -577,7 +592,7 @@ public partial class MainWindow : Window
             _tray.ContextMenuStrip = menu;
             _tray.DoubleClick += (_, _) => RestoreFromTray();
             _tray.BalloonTipTitle = "StorageSense";
-            _tray.BalloonTipText = "Still watching downloads in the background.";
+            _tray.BalloonTipText = "Still watching for extracted archives in the background.";
         }
         catch (Exception ex)
         {

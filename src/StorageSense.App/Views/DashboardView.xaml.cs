@@ -112,13 +112,13 @@ public partial class DashboardView : UserControl, IAppPage
             : "Verified removals only";
 
         var running = state.Recovery.IsRunning;
-        RecoveryStateText.Text = running ? state.Recovery.Status : "Recovery off";
+        RecoveryStateText.Text = running ? state.Recovery.Status : "Auto Delete off";
         RecoveredValue.Text = Format.Bytes(data.RecoveredBytes);
         RecoveryDetail.Text = data.RecoveryPending > 0
             ? $"{data.RecoveryPending} archive{(data.RecoveryPending == 1 ? "" : "s")} verified and waiting for your approval."
             : data.RecoveredBytes > 0
                 ? "Archive space returned after extraction was verified."
-                : "No verified removals yet. Turn on recovery to watch download folders.";
+                : "No verified removals yet. Turn on Auto Delete ZFILES to watch for extracted archives.";
 
         var categories = data.Categories.Where(c => c.Bytes > 0).OrderByDescending(c => c.Bytes).ToList();
         var total = categories.Sum(c => c.Bytes);

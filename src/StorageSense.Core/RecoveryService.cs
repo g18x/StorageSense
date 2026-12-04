@@ -20,6 +20,7 @@ public sealed class RecoveryService : IAsyncDisposable
     private volatile bool _catalogDirty = true;
     private IReadOnlyList<ExtractorActivity> _activities = Array.Empty<ExtractorActivity>();
     private DateTime _lastActivityQueryUtc = DateTime.MinValue;
+    private DateTime _startedUtc = DateTime.MinValue;
     private int _ticks;
 
     public RecoveryService(IndexDatabase database, Func<AppSettings> settingsAccessor)
@@ -45,8 +46,11 @@ public sealed class RecoveryService : IAsyncDisposable
         if (!IsRunning) return;
         RebuildWatchers();
         _catalogDirty = true;
+        var settings = _settingsAccessor();
         AppLogger.Instance.Info("Recovery settings applied",
-            $"Monitored folders: {string.Join(", ", _settingsAccessor().MonitoredFolders)}");
+            settings.MonitorSelectedFoldersOnly
+                ? $"Scope: selected folders ({string.Join(", ", settings.MonitoredFolders)})"
+                : $"Scope: all local drives ({string.Join(", ", settings.EffectiveScanRoots())})");
     }
 
     public void Start()
@@ -62,12 +66,15 @@ public sealed class RecoveryService : IAsyncDisposable
         _cts = new CancellationTokenSource();
         _catalogDirty = true;
         _lastCatalogUtc = DateTime.MinValue;
+        _startedUtc = DateTime.UtcNow;
         RebuildWatchers();
         IsRunning = true;
         Status = "Watching";
         _loopTask = Task.Run(() => LoopAsync(_cts.Token));
         AppLogger.Instance.Info("Automatic Storage Recovery started", settings.RecoveryMode);
-        ToastRequested?.Invoke("Automatic Storage Recovery is watching your download folders.");
+        ToastRequested?.Invoke(settings.MonitorSelectedFoldersOnly
+            ? "Automatic Storage Recovery is watching your selected folders."
+            : "Automatic Storage Recovery is watching every local drive.");
     }
 
     public async Task StopAsync()
@@ -124,8 +131,14 @@ public sealed class RecoveryService : IAsyncDisposable
 
         var now = DateTime.UtcNow;
         var eventQuiet = (now - _lastFsEventUtc).TotalSeconds >= 2.0;
-        var refreshDue = _catalogDirty && eventQuiet ||
-                         (now - _lastCatalogUtc).TotalSeconds >= 45;
+        // A whole-machine sweep enumerates every drive, so filesystem events
+        // shorten the wait for the next sweep rather than triggering one per
+        // file change. The periodic ceiling keeps a full pass bounded.
+        var eventCooldown = settings.MonitorSelectedFoldersOnly ? 2 : 90;
+        var periodicSeconds = settings.MonitorSelectedFoldersOnly ? 45 : 180;
+        var refreshDue = (_catalogDirty && eventQuiet &&
+                          (now - _lastCatalogUtc).TotalSeconds >= eventCooldown) ||
+                         (now - _lastCatalogUtc).TotalSeconds >= periodicSeconds;
         if (refreshDue)
         {
             await RefreshCatalogAsync(settings, ct).ConfigureAwait(false);
@@ -170,12 +183,13 @@ public sealed class RecoveryService : IAsyncDisposable
 
     private async Task RefreshCatalogAsync(AppSettings settings, CancellationToken ct)
     {
-        if (settings.MonitoredFolders.Count == 0) return;
+        var roots = settings.EffectiveScanRoots();
+        if (roots.Count == 0) return;
         IReadOnlyList<ArchiveSet> sets;
         try
         {
             var extensions = new HashSet<string>(settings.MonitoredExtensions, StringComparer.OrdinalIgnoreCase);
-            sets = await _scanner.DiscoverAsync(settings.MonitoredFolders, extensions, null, ct)
+            sets = await _scanner.DiscoverAsync(roots, extensions, null, ct)
                 .ConfigureAwait(false);
         }
         catch (OperationCanceledException) { throw; }
@@ -204,6 +218,7 @@ public sealed class RecoveryService : IAsyncDisposable
                         tracked.LastActivityUtc = DateTime.UtcNow;
                         tracked.NextCheckUtc = DateTime.UtcNow;
                         tracked.ObservedExtraction = false;
+                        tracked.Eligible = IsEligible(set, settings);
                         tracked.DestinationHint = null;
                         tracked.LastRecordedState = null;
                         _handledSignatures.Remove(signature);
@@ -216,17 +231,22 @@ public sealed class RecoveryService : IAsyncDisposable
                 else
                 {
                     var now = DateTime.UtcNow;
+                    var eligible = IsEligible(set, settings);
                     _tracked[set.Id] = new Tracked
                     {
                         Set = set,
                         Signature = signature,
+                        Eligible = eligible,
                         FirstSeenUtc = now,
                         LastActivityUtc = now,
                         NextCheckUtc = now
                     };
                     changed = true;
-                    AppLogger.Instance.Info("Archive detected",
-                        $"{set.DisplayName} ({Format.Bytes(set.TotalBytes)}, {set.Volumes.Count} volume{(set.Volumes.Count == 1 ? "" : "s")})");
+                    if (eligible)
+                    {
+                        AppLogger.Instance.Info("Archive detected",
+                            $"{set.DisplayName} ({Format.Bytes(set.TotalBytes)}, {set.Volumes.Count} volume{(set.Volumes.Count == 1 ? "" : "s")})");
+                    }
                 }
             }
 
@@ -244,6 +264,24 @@ public sealed class RecoveryService : IAsyncDisposable
     {
         var set = tracked.Set;
         var now = DateTime.UtcNow;
+        if (tracked.NextCheckUtc > now) return;
+
+        // Whole-machine scope catalogues pre-existing archives but ignores them
+        // until something marks the set live: a rewrite (handled in the catalog
+        // refresh) or an extractor touching this archive right now.
+        if (!tracked.Eligible && !tracked.ObservedExtraction)
+        {
+            if (_activities.Count == 0 || FindExtractorActivity(set) is null)
+            {
+                tracked.NextCheckUtc = now.AddMinutes(2);
+                return;
+            }
+            tracked.Eligible = true;
+            tracked.ObservedExtraction = true;
+            tracked.LastActivityUtc = now;
+            tracked.NextCheckUtc = now;
+        }
+
         var signature = ArchiveGuard.Signature(set);
         if (!string.Equals(signature, tracked.Signature, StringComparison.Ordinal))
         {
@@ -260,6 +298,7 @@ public sealed class RecoveryService : IAsyncDisposable
         {
             tracked.LastActivityUtc = now;
             tracked.ObservedExtraction = true;
+            tracked.Eligible = true;
             if (!string.IsNullOrWhiteSpace(match.DestinationPath))
             {
                 tracked.DestinationHint = match.DestinationPath;
@@ -288,7 +327,6 @@ public sealed class RecoveryService : IAsyncDisposable
             tracked.NextCheckUtc = now.AddSeconds(5);
             return;
         }
-        if (tracked.NextCheckUtc > now) return;
         if (_handledSignatures.Contains(tracked.Signature)) return;
         if (settings.OnlyObservedExtractions && !tracked.ObservedExtraction)
         {
@@ -528,6 +566,18 @@ public sealed class RecoveryService : IAsyncDisposable
         return outcome;
     }
 
+    /// <summary>
+    /// Whole-machine scope only acts on archives that arrived while the engine
+    /// was running, or that an extractor was observed working on. Old archives
+    /// found on every drive are catalogued but never inspected or queued, which
+    /// keeps the first sweep from crawling through years of backups.
+    /// </summary>
+    private bool IsEligible(ArchiveSet set, AppSettings settings)
+    {
+        if (settings.MonitorSelectedFoldersOnly) return true;
+        return GetNewestWrite(set) >= _startedUtc.AddMinutes(-2);
+    }
+
     private ExtractorActivity? FindExtractorActivity(ArchiveSet set)
     {
         foreach (var activity in _activities)
@@ -748,14 +798,13 @@ public sealed class RecoveryService : IAsyncDisposable
     {
         DisposeWatchers();
         var settings = _settingsAccessor();
-        foreach (var folder in settings.MonitoredFolders)
+        foreach (var root in settings.EffectiveWatchRoots())
         {
-            if (!Directory.Exists(folder)) continue;
             try
             {
-                var watcher = new FileSystemWatcher(folder)
+                var watcher = new FileSystemWatcher(root.Path)
                 {
-                    IncludeSubdirectories = true,
+                    IncludeSubdirectories = root.Recursive,
                     NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName |
                                    NotifyFilters.LastWrite | NotifyFilters.Size,
                     InternalBufferSize = 64 * 1024,
@@ -770,7 +819,7 @@ public sealed class RecoveryService : IAsyncDisposable
             }
             catch (Exception ex)
             {
-                AppLogger.Instance.Warn($"Could not watch {folder}.", ex.Message);
+                AppLogger.Instance.Warn($"Could not watch {root.Path}.", ex.Message);
             }
         }
     }
@@ -818,6 +867,7 @@ public sealed class RecoveryService : IAsyncDisposable
     {
         public required ArchiveSet Set { get; set; }
         public required string Signature { get; set; }
+        public bool Eligible { get; set; } = true;
         public DateTime FirstSeenUtc { get; set; }
         public DateTime LastActivityUtc { get; set; }
         public DateTime LastVerificationUtc { get; set; }

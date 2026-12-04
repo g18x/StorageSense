@@ -3,7 +3,32 @@
 All notable changes to StorageSense are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
-## 1.1.0 — 2026-12-04
+## 2.0.0 - 2026-12-04
+
+### Added
+- Whole-machine recovery scope: every ready fixed drive is monitored by default,
+  so an archive extracted anywhere is verified and cleaned up, not just one in
+  Downloads.
+- "Limit to specific folders" switch on the Recovery page. It is off by default;
+  while it is off the monitored-folder list is disabled and dimmed, and the
+  engine covers every local drive.
+- Deep file watchers on the standard user content folders (Downloads, Desktop,
+  Documents, Videos, Pictures, Music), shallow change watchers on each drive
+  root, and a periodic catalog sweep for everything in between.
+
+### Changed
+- The recovery feature is labelled **Auto Delete ZFILES** throughout the app:
+  sidebar entry, page heading, dashboard card, tray menu and toasts.
+- The sidebar version line is read from the assembly instead of a hardcoded
+  string, so it now reports v2.0.0 and follows future version bumps.
+- Recovery catalog discovery uses the effective scope instead of a fixed folder
+  list. Status lines, toasts and the tray text report the active scope.
+- Whole-machine scope verifies only archives that appear while the engine is
+  running, or that an extractor is observed working on, so a first sweep does
+  not inspect years of pre-existing archives.
+- Version metadata is now 2.0.0.
+
+## 1.1.0 – 2026-12-04
 
 ### Added
 - Dragging the title bar while in full screen now drops the window into a
