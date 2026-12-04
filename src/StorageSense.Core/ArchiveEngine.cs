@@ -368,15 +368,21 @@ public sealed class ArchiveListingService
                 }
                 else if (line.StartsWith("Size = ", StringComparison.Ordinal))
                 {
-                    long.TryParse(line[7..], out size);
+                    long.TryParse(line[7..].Trim(), out size);
                 }
                 else if (line.StartsWith("Folder = ", StringComparison.Ordinal))
                 {
-                    isDir = line.EndsWith("+", StringComparison.Ordinal);
+                    isDir |= line[9..].Trim() == "+";
+                }
+                else if (line.StartsWith("Attributes = ", StringComparison.Ordinal))
+                {
+                    // The DOS attribute flag is the reliable directory marker across
+                    // 7-Zip versions; older builds omit "Folder" for root entries.
+                    isDir |= line[13..].TrimStart().StartsWith("D", StringComparison.OrdinalIgnoreCase);
                 }
                 else if (line.StartsWith("Encrypted = ", StringComparison.Ordinal))
                 {
-                    encrypted = line.EndsWith("+", StringComparison.Ordinal);
+                    encrypted = line[12..].Trim() == "+";
                 }
             }
             if (name is not null && !isDir)

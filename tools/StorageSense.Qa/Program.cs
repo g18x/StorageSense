@@ -511,7 +511,8 @@ internal static class Program
         var set = ArchiveSetResolver.Resolve(new[] { archive }).Single();
         AssertEqual(ArchiveFormat.SevenZip, set.Format, "7z format");
         var listing = await new ArchiveListingService().ListAsync(set, null, CancellationToken.None);
-        AssertEqual(2L, listing.TotalFiles, "7z file entries");
+        AssertEqual(2L, listing.TotalFiles,
+            "7z file entries (" + string.Join(", ", listing.Entries.Select(e => e.RelativePath)) + ")");
 
         var extract = Path.Combine(_root, "7z-extract");
         Directory.CreateDirectory(extract);
