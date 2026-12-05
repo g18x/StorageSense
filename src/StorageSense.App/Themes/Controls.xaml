@@ -889,7 +889,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <Border x:Name="Row" Background="Transparent" CornerRadius="7" Height="30" Padding="4,0"
+                        <Border x:Name="Row" Background="Transparent" CornerRadius="7" Height="34" Padding="4,0"
                                 TextElement.Foreground="{TemplateBinding Foreground}">
                             <Grid>
                                 <Grid.ColumnDefinitions>

@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using StorageSense.App.Converters;
+using StorageSense.App.Dialogs;
 using StorageSense.Core;
 
 namespace StorageSense.App.Views;
@@ -22,6 +23,7 @@ public partial class DashboardView : UserControl, IAppPage
 {
     private bool _loading;
     private bool _activated;
+    private bool _elevationPromptOpen;
 
     public DashboardView()
     {
@@ -32,6 +34,8 @@ public partial class DashboardView : UserControl, IAppPage
             await LoadAsync();
         };
         var state = AppState.Current;
+        ElevateToggle.IsChecked = state.IsElevated;
+        state.ElevationChanged += OnElevationChanged;
         state.ScanningChanged += UpdateScanningState;
         Unloaded += (_, _) =>
         {
@@ -221,6 +225,80 @@ public partial class DashboardView : UserControl, IAppPage
     }
 
     private void CancelScan_Click(object sender, RoutedEventArgs e) => AppState.Current.CancelScan();
+
+    private void ElevateToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (_elevationPromptOpen) return;
+        var state = AppState.Current;
+
+        // Turning it off never needs a prompt: de-escalation is always allowed.
+        if (ElevateToggle.IsChecked != true)
+        {
+            state.DisableElevation();
+            state.Notify("Elevated mode off. Protected system paths are refused again.");
+            return;
+        }
+
+        _elevationPromptOpen = true;
+        try
+        {
+            var owner = Window.GetWindow(this);
+
+            // The pill follows the armed state, never the click: nothing reads
+            // "Elevated" until the password has actually landed.
+            ElevateToggle.IsChecked = state.IsElevated;
+
+            var answer = ConfirmDialog.Ask(
+                owner,
+                "Elevate permissions?",
+                "Elevated mode removes every protection check in StorageSense. While it is on, this app will let you delete anything on this PC — Windows, Program Files, drivers, your own documents — with no location refused. Deletions are permanent unless the Recycle Bin option is on.",
+                "Continue to password",
+                detail: "It turns off when you switch the toggle off, lock the workspace, or close StorageSense.");
+
+            if (!answer.Confirmed)
+            {
+                return;
+            }
+
+            var prompt = new LockWindow(
+                createMode: false,
+                caption: "Confirm your password",
+                subtitle: "Elevated mode is about to arm. Enter your StorageSense password to prove it is you.",
+                primaryLabel: "Arm elevated mode")
+            {
+                Owner = owner is { IsVisible: true } ? owner : null
+            };
+
+            if (prompt.ShowDialog() != true)
+            {
+                state.Notify("Elevation cancelled. Nothing changed.");
+                return;
+            }
+
+            state.EnableElevation();
+            state.Notify("Elevated. Every protected path is deletable until you turn this off.");
+        }
+        finally
+        {
+            _elevationPromptOpen = false;
+        }
+    }
+
+    private void OnElevationChanged()
+    {
+        var elevated = AppState.Current.IsElevated;
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(() => SyncElevation(elevated));
+            return;
+        }
+        SyncElevation(elevated);
+    }
+
+    private void SyncElevation(bool elevated)
+    {
+        if (ElevateToggle.IsChecked != elevated) ElevateToggle.IsChecked = elevated;
+    }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadAsync();
 

@@ -126,7 +126,7 @@ public static class FileDeleter
                 report.Items.Add(new DeleteItemResult(normalized, knownSize, false, "Folder no longer exists."));
                 return report;
             }
-            if (PathPolicy.IsHardProtected(normalized) && !allowHardProtected)
+            if (PathPolicy.IsHardProtected(normalized) && !allowHardProtected && !AppStateUnlock.IsElevated)
             {
                 report.Items.Add(new DeleteItemResult(normalized, knownSize, false, "This is a protected system location. Unlock StorageSense to remove protected files."));
                 return report;
@@ -179,12 +179,12 @@ public static class FileDeleter
                 report.Items.Add(new DeleteItemResult(path, file.Size, false, "File no longer exists."));
                 continue;
             }
-            if (PathPolicy.IsHardProtected(path) && !allowHardProtected)
+            if (PathPolicy.IsHardProtected(path) && !allowHardProtected && !AppStateUnlock.IsElevated)
             {
                 report.Items.Add(new DeleteItemResult(path, file.Size, false, "Protected system location - unlock StorageSense to remove protected files."));
                 continue;
             }
-            if (!allowAutoProtected && PathPolicy.IsAutoProtected(path))
+            if (!allowAutoProtected && !AppStateUnlock.IsElevated && PathPolicy.IsAutoProtected(path))
             {
                 report.Items.Add(new DeleteItemResult(path, file.Size, false,
                     "Protected application or system data - unlock StorageSense to remove protected files."));

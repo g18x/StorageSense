@@ -8,11 +8,15 @@ public partial class LockWindow : Window
 {
     private readonly bool _createMode;
 
-    public LockWindow(bool createMode)
+    public LockWindow(bool createMode, string? caption = null, string? subtitle = null, string? primaryLabel = null)
     {
         _createMode = createMode;
         InitializeComponent();
         Loaded += (_, _) => PasswordInput.Focus();
+
+        if (!string.IsNullOrWhiteSpace(caption)) TitleText.Text = caption;
+        if (!string.IsNullOrWhiteSpace(subtitle)) SubtitleText.Text = subtitle;
+        if (!string.IsNullOrWhiteSpace(primaryLabel)) PrimaryButton.Content = primaryLabel;
 
         if (_createMode)
         {

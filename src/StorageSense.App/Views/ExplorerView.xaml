@@ -110,11 +110,14 @@
             <!-- Browse mode -->
             <Grid x:Name="BrowseBody">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="308" />
+                    <ColumnDefinition Width="400" MinWidth="340" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,13">
+                <!-- One surface for the whole browser: tree, folder header, contents. -->
+                <Border Grid.ColumnSpan="2" Style="{StaticResource Card}" Padding="0" IsHitTestVisible="False" />
+
+                <Border Padding="16,14" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,1,0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -131,20 +134,20 @@
                             <TreeView.ItemContainerStyle>
                                 <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
                                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-                                    <Setter Property="Padding" Value="0,2" />
+                                    <Setter Property="Padding" Value="0,3" />
                                 </Style>
                             </TreeView.ItemContainerStyle>
                             <TreeView.ItemTemplate>
                                 <HierarchicalDataTemplate ItemsSource="{Binding Children}">
                                     <Grid ToolTip="{Binding Path}" Margin="0,0,4,0">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="19" />
+                                            <ColumnDefinition Width="22" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Glyph}" FontFamily="{DynamicResource Font.Icons}"
-                                                   FontSize="12" Foreground="{Binding IconBrush}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12"
+                                                   FontSize="12.5" Foreground="{Binding IconBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5"
                                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Text="{Binding Badge}" FontSize="8.5"
                                                    Foreground="{DynamicResource Brush.Warning}" Margin="6,0,0,0"
@@ -164,13 +167,13 @@
                     </Grid>
                 </Border>
 
-                <Grid Grid.Column="1" Margin="8,0,0,0">
+                <Grid Grid.Column="1">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Border Style="{StaticResource Card}" Padding="18,15" Margin="0,0,0,10">
+                    <Border Padding="20,16" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -244,7 +247,7 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12">
+                    <Border Grid.Row="1" Padding="18,14">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />

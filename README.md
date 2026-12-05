@@ -56,9 +56,13 @@ Close the window or use the title-bar close button to exit. A tray icon is also 
 
 Live drive capacity, used/free space, storage-by-category, largest files and folders, duplicate savings, and recovery totals. Values come from the drive APIs and the local index; nothing is estimated.
 
+The header carries an **Elevate permissions** toggle. Arming it takes a confirmation plus your workspace password, then removes every protected-path check in the app; it drops back to normal when you switch it off, lock the workspace, or exit. See the [disclaimer](DISCLAIMER.md) before you use it.
+
 ### Duplicates
 
 Files are grouped by size, then confirmed by SHA-256. Groups can be filtered, expanded, and partially selected; auto-select keeps at least one copy in every group. System and protected locations are marked and excluded from bulk selection. Deleting moves files to the Recycle Bin after confirmation.
+
+While elevated mode is armed, protected copies are listed in red and become eligible for bulk removal; the copy kept is the one closest to the system, and one copy per group always stays.
 
 ### Archives
 
@@ -196,3 +200,18 @@ Issues and pull requests are welcome. Run the QA harness before opening a PR —
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Disclaimer — read before you run it
+
+StorageSense deletes files. With elevated mode armed it will delete protected system
+locations, including files under `Windows` and `Program Files`. When the Recycle Bin
+option is off, a deletion is permanent.
+
+The software is provided **"as is"**, with no warranty, and the author and copyright
+holder (**StorageSense Labs**) accepts **no liability** for anything that happens to your
+computer, your data, or anything else as a result of using it — including data loss, a
+corrupted or unbootable Windows installation, broken applications, lost work or lost
+income. You are responsible for your own backups.
+
+Running it means you accept that. Full text: [DISCLAIMER.md](DISCLAIMER.md).
+

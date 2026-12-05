@@ -27,6 +27,23 @@ public sealed class DuplicateFinder
             .ToList();
     }
 
+    /// <summary>
+    /// Elevated-plan variant: keeps the most system-critical copy (hard-protected
+    /// first, then auto-protected) and offers every other copy for removal, so the
+    /// files that look like they belong to Windows are the ones left on disk.
+    /// </summary>
+    public static IReadOnlyList<FileEntry> SelectElevatedDeletionCandidates(DuplicateGroup group)
+    {
+        if (group.Files.Count < 2) return Array.Empty<FileEntry>();
+        var ordered = group.Files
+            .OrderByDescending(f => PathPolicy.IsHardProtected(f.Path))
+            .ThenByDescending(f => PathPolicy.IsAutoProtected(f.Path))
+            .ThenBy(f => f.Path.Length)
+            .ThenBy(f => f.ModifiedUtc)
+            .ToList();
+        return ordered.Skip(1).ToList();
+    }
+
     public Task<DuplicateScanResult> ScanAsync(
         DuplicateScanOptions options,
         IProgress<DuplicateScanProgress>? progress,

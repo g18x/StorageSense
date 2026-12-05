@@ -217,4 +217,8 @@ public static class SequentialExtractor
 public static class AppStateUnlock
 {
     public static volatile bool IsUnlocked;
+
+    // Elevated mode: every protected-path check is bypassed. Only the app
+    // toggles this, and only after a confirmation plus a password re-entry.
+    public static volatile bool IsElevated;
 }

@@ -3,6 +3,29 @@
 All notable changes to StorageSense are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## 2.1.0 - 2026-12-06
+
+### Added
+- **Elevate permissions** toggle in the dashboard header. Arming it asks for
+  confirmation, then the workspace password again; while it is armed every
+  protected-path check in Core is lifted, so archives, duplicate copies and
+  folders inside Windows, Program Files and other system locations can be
+  removed. Switching it off needs no password, and locking or closing the app
+  clears it. Deletions stay permanent unless the Recycle Bin option is on.
+
+### Changed
+- The Explorer page is one continuous surface: folder tree, folder header and
+  contents list share a single card, split by hairline rules instead of three
+  floating cards with gaps.
+- The Explorer folder tree is wider (400 px, 340 px minimum) with taller rows
+  and slightly larger names, so deep paths truncate less often.
+- Duplicate rows mark policy-protected copies in red while elevated, and
+  "Delete all safe copies" now takes them too, keeping the copy closest to the
+  system while still leaving one copy per group.
+- `DISCLAIMER.md`: no-warranty, no-liability agreement covering permanent
+  deletion and elevated mode, linked from the README.
+- Version metadata is now 2.1.0.
+
 ## 2.0.0 - 2026-12-04
 
 ### Added

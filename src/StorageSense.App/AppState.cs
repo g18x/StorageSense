@@ -72,9 +72,11 @@ public sealed class AppState : IDisposable
     public bool IsRecoveryRunning => Recovery.IsRunning;
     public string RecoveryStatus => Recovery.Status;
     public bool IsUnlocked { get; private set; }
+    public bool IsElevated { get; private set; }
     public bool HasPassword => SecurityManager.HasPassword();
 
     public event Action? UnlockChanged;
+    public event Action? ElevationChanged;
 
     public event Action<string>? ToastRequested;
     public event Action<string>? NavigateRequested;
@@ -122,7 +124,28 @@ public sealed class AppState : IDisposable
         if (!HasPassword) return;
         IsUnlocked = false;
         AppStateUnlock.IsUnlocked = false;
+        DisableElevation();
         UnlockChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Drops every protected-path check in Core until the app locks or exits.
+    /// The caller is responsible for the confirmation and the password re-entry.
+    /// </summary>
+    public void EnableElevation()
+    {
+        if (IsElevated) return;
+        IsElevated = true;
+        AppStateUnlock.IsElevated = true;
+        ElevationChanged?.Invoke();
+    }
+
+    public void DisableElevation()
+    {
+        if (!IsElevated) return;
+        IsElevated = false;
+        AppStateUnlock.IsElevated = false;
+        ElevationChanged?.Invoke();
     }
 
     public async Task StartAsync()

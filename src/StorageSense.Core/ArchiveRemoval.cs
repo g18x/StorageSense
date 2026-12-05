@@ -249,7 +249,7 @@ public sealed class ArchiveRemovalService
             return outcome;
         }
 
-        if (PathPolicy.IsHardProtected(set.FirstVolumePath))
+        if (PathPolicy.IsHardProtected(set.FirstVolumePath) && !AppStateUnlock.IsElevated)
         {
             outcome.Message = "This archive is in a protected system location. Nothing was removed.";
             outcome.BlockReason = "protected";
@@ -313,7 +313,8 @@ public static class ExtractedCopyRemover
             result.Message = "The extracted folder is gone.";
             return result;
         }
-        if (PathPolicy.IsHardProtected(folder) || PathPolicy.Normalize(folder).Length <= 4)
+        if ((PathPolicy.IsHardProtected(folder) && !AppStateUnlock.IsElevated) ||
+            PathPolicy.Normalize(folder).Length <= 4)
         {
             result.Message = "That folder is protected and cannot be removed here.";
             return result;

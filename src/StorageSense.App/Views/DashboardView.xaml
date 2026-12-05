@@ -4,6 +4,54 @@
              xmlns:controls="clr-namespace:StorageSense.App.Controls"
              Background="Transparent">
 
+    <UserControl.Resources>
+        <!-- Elevate toggle: neutral when off, danger-tinted when elevated. -->
+        <Style x:Key="ElevateToggle" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Shell" CornerRadius="9" Padding="11,7" SnapsToDevicePixels="True"
+                                Background="{DynamicResource Brush.Surface}"
+                                BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="Glyph" Text="&#xE785;" FontFamily="{DynamicResource Font.Icons}"
+                                           FontSize="12" Margin="0,0,7,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource Brush.TextSecondary}" />
+                                <TextBlock x:Name="Label" Text="Elevate" VerticalAlignment="Center" />
+                                <Border x:Name="Track" Width="30" Height="16" CornerRadius="8" Margin="9,0,0,0"
+                                        VerticalAlignment="Center" Background="{DynamicResource Brush.SurfaceHover}">
+                                    <Ellipse x:Name="Knob" Width="12" Height="12" Margin="2,0"
+                                             HorizontalAlignment="Left" Fill="{DynamicResource Brush.TextMuted}" />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Shell" Property="Background" Value="{DynamicResource Brush.SurfaceHover}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Shell" Property="Background" Value="{DynamicResource Brush.DangerSoft}" />
+                                <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+                                <Setter TargetName="Label" Property="Text" Value="Elevated" />
+                                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+                                <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource Brush.Danger}" />
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource Brush.OnDanger}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Shell" Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel MaxWidth="1560">
             <!-- Header -->
@@ -18,6 +66,9 @@
                                Style="{StaticResource Text.Subtle}" Margin="1,5,0,0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ToggleButton x:Name="ElevateToggle" Style="{StaticResource ElevateToggle}" Margin="0,0,10,0"
+                                  Click="ElevateToggle_Click"
+                                  ToolTip="Elevated mode: every protected-path check is removed. Turn it off when you are done." />
                     <Button x:Name="RefreshButton" Style="{StaticResource Btn.Ghost}" Click="Refresh_Click"
                             Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal">

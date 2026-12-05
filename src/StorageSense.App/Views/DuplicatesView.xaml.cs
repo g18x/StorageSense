@@ -16,7 +16,12 @@ public sealed class DuplicateFileItem : INotifyPropertyChanged
 
     public required FileEntry Entry { get; init; }
     public bool IsProtected { get; init; }
+    public bool IsPolicyProtected { get; init; }
     public bool IsSelectable => !IsProtected;
+    public bool IsElevatedProtected => IsPolicyProtected && !IsProtected;
+    public string ProtectionNote => IsElevatedProtected
+        ? "Protected location — deletable while elevated"
+        : "Protected location — never removed here";
     public string Name => Entry.Name;
     public string Directory => Entry.Directory;
     public long Size => Entry.Size;
@@ -79,6 +84,26 @@ public partial class DuplicatesView : UserControl, IAppPage
         IncludeProtectedBox.IsChecked = false;
         UpdateRootsLabel();
         UpdateIndexNote();
+
+        // Rows are built with the current protection policy baked in, so arming
+        // or dropping elevated mode has to rebuild the open group.
+        AppState.Current.ElevationChanged += OnElevationChanged;
+    }
+
+    private void OnElevationChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(RebuildActiveGroup);
+            return;
+        }
+        RebuildActiveGroup();
+    }
+
+    private void RebuildActiveGroup()
+    {
+        if (_active is null) return;
+        ShowGroup(_active);
     }
 
     public Task ActivateAsync()
@@ -194,13 +219,16 @@ public partial class DuplicatesView : UserControl, IAppPage
 
             DupPhaseText.Text = "Hashing candidate files…";
             DupBar.IsIndeterminate = true;
+            // Elevated mode means no exclusions, so the scope switch is forced on
+            // and shown as on rather than silently widened behind the checkbox.
+            if (AppStateUnlock.IsElevated) IncludeProtectedBox.IsChecked = true;
             var options = new DuplicateScanOptions
             {
                 Roots = state.Settings.ScanRoots.Count > 0
                     ? state.Settings.ScanRoots
                     : StorageScanner.NormalizeRoots(PathPolicy.DriveRoots()),
                 MinSizeBytes = SelectedMinBytes(),
-                IncludeProtectedPaths = IncludeProtectedBox.IsChecked == true
+                IncludeProtectedPaths = IncludeProtectedBox.IsChecked == true || AppStateUnlock.IsElevated
             };
             var progress = new Progress<DuplicateScanProgress>(p =>
             {
@@ -281,10 +309,12 @@ public partial class DuplicatesView : UserControl, IAppPage
         _active = item;
         foreach (var entry in item.Group.Files.OrderByDescending(f => f.Size))
         {
+            var policyProtected = PathPolicy.IsAutoProtected(entry.Path) || PathPolicy.IsHardProtected(entry.Path);
             var file = new DuplicateFileItem
             {
                 Entry = entry,
-                IsProtected = PathPolicy.IsAutoProtected(entry.Path) || PathPolicy.IsHardProtected(entry.Path),
+                IsPolicyProtected = policyProtected,
+                IsProtected = policyProtected && !AppStateUnlock.IsElevated,
                 IsSelected = false
             };
             file.PropertyChanged += File_PropertyChanged;
@@ -341,7 +371,10 @@ public partial class DuplicatesView : UserControl, IAppPage
     private void SelectSafe_Click(object sender, RoutedEventArgs e)
     {
         if (_active is null) return;
-        var safe = DuplicateFinder.SelectSafeDeletionCandidates(_active.Group)
+        var candidates = AppStateUnlock.IsElevated
+            ? DuplicateFinder.SelectElevatedDeletionCandidates(_active.Group)
+            : DuplicateFinder.SelectSafeDeletionCandidates(_active.Group);
+        var safe = candidates
             .Select(f => f.Path)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var file in _files)
@@ -365,12 +398,18 @@ public partial class DuplicatesView : UserControl, IAppPage
 
     private List<(DuplicateGroupItem Group, FileEntry Entry)> BuildSafeDeletionPlan()
     {
+        // Elevated: every extra copy is fair game, and the copy that lives deepest
+        // in the system is the one kept — a duplicate inside Windows never costs
+        // you the loose copy in Downloads, it costs you the loose copy.
+        var elevated = AppStateUnlock.IsElevated;
         var plan = new List<(DuplicateGroupItem, FileEntry)>();
         foreach (var item in _groups)
         {
             if (item.Group.Files.Count < 2) continue;
-            var candidates = DuplicateFinder.SelectSafeDeletionCandidates(item.Group)
-                .Where(f => !PathPolicy.IsAutoProtected(f.Path) && !PathPolicy.IsHardProtected(f.Path));
+            var candidates = elevated
+                ? DuplicateFinder.SelectElevatedDeletionCandidates(item.Group)
+                : DuplicateFinder.SelectSafeDeletionCandidates(item.Group)
+                    .Where(f => !PathPolicy.IsAutoProtected(f.Path) && !PathPolicy.IsHardProtected(f.Path));
             foreach (var file in candidates) plan.Add((item, file));
         }
         return plan;
@@ -379,10 +418,13 @@ public partial class DuplicatesView : UserControl, IAppPage
     private async void DeleteAllSafe_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
+        var elevated = AppStateUnlock.IsElevated;
         var plan = BuildSafeDeletionPlan();
         if (plan.Count == 0)
         {
-            AppState.Current.Notify("No extra copies can be removed safely. Every group would lose its last copy, or every extra copy is protected.");
+            AppState.Current.Notify(elevated
+                ? "Nothing left to remove safely. Every group has a single copy, and the last copy always stays."
+                : "No extra copies can be removed safely. Every group would lose its last copy, or every extra copy is protected.");
             return;
         }
 
@@ -392,7 +434,9 @@ public partial class DuplicatesView : UserControl, IAppPage
         if (plan.Count > 6) preview += $"\n… and {plan.Count - 6} more";
         var answer = ConfirmDialog.Ask(Window.GetWindow(this),
             $"Remove {plan.Count:N0} safe copies?",
-            $"One copy stays in every group. This touches {groupCount:N0} group{(groupCount == 1 ? "" : "s")} and skips protected system files. Only files whose SHA-256 hash matches the copy being kept are removed.",
+            elevated
+                ? $"One copy stays in every group. This touches {groupCount:N0} group{(groupCount == 1 ? "" : "s")}, protected system locations included, and the copy kept is the one closest to the system. Only files whose SHA-256 hash matches the copy being kept are removed."
+                : $"One copy stays in every group. This touches {groupCount:N0} group{(groupCount == 1 ? "" : "s")} and skips protected system files. Only files whose SHA-256 hash matches the copy being kept are removed.",
             plan.Count == 1 ? "Remove copy" : $"Remove {plan.Count:N0} copies",
             preview,
             danger: true,
